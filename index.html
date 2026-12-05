@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小店文案產生器 · Powered by Grok</title>
+<meta name="description" content="Generate menu descriptions and Instagram posts for small shops with xAI's Grok API. Bring your own API key.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://api.x.ai; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<style>
+  :root {
+    --bg: #faf7f2; --card: #ffffff; --ink: #1f1d1a; --muted: #6b665e;
+    --line: #e7e1d7; --accent: #111111; --accent-ink: #ffffff;
+    --soft: #f2ede4; --ok: #1f7a4d; --err: #b3261e; --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141312; --card: #1d1c1a; --ink: #f2efe9; --muted: #a39e95;
+      --line: #34312d; --accent: #f2efe9; --accent-ink: #141312;
+      --soft: #26241f; --ok: #6fcf97; --err: #f28b82;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  header h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: .02em; }
+  header p { margin: 0; color: var(--muted); }
+  .badge { display: inline-block; font-size: .75rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); margin-top: 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-top: 18px; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  label { display: block; font-weight: 600; font-size: .92rem; margin: 14px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  .hint { font-weight: 400; color: var(--muted); font-size: .82rem; }
+  input[type=text], input[type=password], select, textarea {
+    width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: .9rem; margin-top: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  button {
+    font: inherit; font-weight: 600; border-radius: 10px; padding: 11px 18px; cursor: pointer;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+  }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  button.small { padding: 6px 12px; font-size: .85rem; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .status { margin-top: 14px; font-size: .92rem; min-height: 1.4em; }
+  .status.err { color: var(--err); }
+  .status.ok { color: var(--ok); }
+  .out-item { border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px; background: var(--bg); }
+  .out-item h3 { margin: 0 0 6px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .out-item p { margin: 0; white-space: pre-wrap; }
+  .tags { color: var(--muted); margin-top: 8px !important; font-size: .9rem; }
+  .sample-note { background: var(--soft); border-radius: 10px; padding: 8px 12px; font-size: .88rem; color: var(--muted); margin-bottom: 4px; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow: auto; font-size: .8rem; white-space: pre-wrap; word-break: break-word; }
+  footer { margin-top: 32px; color: var(--muted); font-size: .82rem; }
+  footer a { color: inherit; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>小店文案產生器</h1>
+    <p>輸入店家和品項，一鍵產生菜單介紹和 Instagram 貼文。</p>
+    <span class="badge">Powered by xAI Grok API · 使用你自己的 API 金鑰</span>
+  </header>
+
+  <section class="card" aria-labelledby="key-h">
+    <h2 id="key-h">1. xAI API 金鑰</h2>
+    <label for="apiKey">API Key <span class="hint">（只存在你的瀏覽器，只會送到 api.x.ai）</span></label>
+    <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="xai-...">
+    <label class="check"><input id="rememberKey" type="checkbox"> 在這台裝置記住金鑰</label>
+    <div class="row">
+      <div>
+        <label for="model">模型</label>
+        <select id="model">
+          <option value="grok-4.3">grok-4.3（較省）</option>
+          <option value="grok-4.20-0309-non-reasoning">grok-4.20 non-reasoning（較快）</option>
+          <option value="grok-4.7">grok-4.7（旗艦）</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="shop-h">
+    <h2 id="shop-h">2. 店家資訊</h2>
+    <div class="row">
+      <div>
+        <label for="shopName">店名</label>
+        <input id="shopName" type="text" placeholder="例如：巷口晨光咖啡">
+      </div>
+      <div>
+        <label for="shopType">店的類型</label>
+        <input id="shopType" type="text" placeholder="例如：社區咖啡廳、早午餐店、手搖飲">
+      </div>
+    </div>
+    <label for="items">品項 <span class="hint">（一行一個，可加價格或特色）</span></label>
+    <textarea id="items" placeholder="燕麥拿鐵 120 元&#10;檸檬磅蛋糕 80 元，每天現烤&#10;季節水果鬆餅"></textarea>
+    <div class="row">
+      <div>
+        <label for="tone">語氣</label>
+        <select id="tone">
+          <option>溫暖親切</option>
+          <option>活潑俏皮</option>
+          <option>質感文青</option>
+          <option>簡潔專業</option>
+        </select>
+      </div>
+      <div>
+        <label for="lang">輸出語言</label>
+        <select id="lang">
+          <option value="zh-TW">繁體中文</option>
+          <option value="en">English</option>
+          <option value="both">繁中 + English</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="postCount">IG 貼文數量</label>
+        <select id="postCount">
+          <option>1</option><option selected>2</option><option>3</option>
+        </select>
+      </div>
+      <div>
+        <label for="extra">補充說明 <span class="hint">（選填）</span></label>
+        <input id="extra" type="text" placeholder="例如：這週六有買一送一">
+      </div>
+    </div>
+    <div class="actions">
+      <button id="generate" type="button">用 Grok 產生文案</button>
+      <button id="sample" type="button" class="ghost">看範例（不需金鑰）</button>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="results" class="card hidden" aria-labelledby="res-h">
+    <h2 id="res-h">3. 結果</h2>
+    <div id="sampleNote" class="sample-note hidden">這是寫好的範例，不是 Grok 剛產生的。輸入金鑰後按「用 Grok 產生文案」就會得到真的結果。</div>
+    <div id="menuOut"></div>
+    <div id="postsOut"></div>
+    <details>
+      <summary>查看送給 Grok 的請求（不含金鑰）</summary>
+      <pre id="reqView"></pre>
+    </details>
+  </section>
+
+  <footer>
+    <p>這是開源的小工具，用 <a href="https://docs.x.ai/" rel="noopener noreferrer" target="_blank">xAI Grok API</a> 產生文案。網站沒有伺服器：你的金鑰和內容只會從你的瀏覽器直接送到 api.x.ai，用量會算在你的 xAI 帳號上。產生的文案請自己看過再發布。</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var API_URL = "https://api.x.ai/v1/responses";
+  var KEY_STORE = "grokCopyTool.apiKey";
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- API key: kept in memory, or in localStorage only if the user ticks "remember" ----
+  try {
+    var saved = localStorage.getItem(KEY_STORE);
+    if (saved) { $("apiKey").value = saved; $("rememberKey").checked = true; }
+  } catch (e) { /* storage unavailable */ }
+
+  function syncKeyStorage() {
+    try {
+      if ($("rememberKey").checked && $("apiKey").value.trim()) {
+        localStorage.setItem(KEY_STORE, $("apiKey").value.trim());
+      } else {
+        localStorage.removeItem(KEY_STORE);
+      }
+    } catch (e) { /* ignore */ }
+  }
+  $("rememberKey").addEventListener("change", syncKeyStorage);
+  $("apiKey").addEventListener("change", syncKeyStorage);
+
+  // ---- Prompt ----
+  var LANG_TEXT = {
+    "zh-TW": "Traditional Chinese as used in Taiwan (繁體中文)",
+    "en": "English",
+    "both": "Traditional Chinese (Taiwan) first, then an English version below it"
+  };
+
+  function readForm() {
+    var items = $("items").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    return {
+      shopName: $("shopName").value.trim(),
+      shopType: $("shopType").value.trim(),
+      items: items,
+      tone: $("tone").value,
+      lang: $("lang").value,
+      postCount: parseInt($("postCount").value, 10) || 2,
+      extra: $("extra").value.trim()
+    };
+  }
+
+  function buildRequest(f) {
+    var system =
+      "You are a copywriter for small local shops in Taiwan. " +
+      "Write short, appealing, honest copy. Never invent facts that were not given " +
+      "(no made-up awards, ingredients, prices, addresses or opening hours). " +
+      "Reply with JSON only, no markdown fences, matching exactly this shape: " +
+      '{"menu":[{"name":"","description":""}],"posts":[{"caption":"","hashtags":["#..."]}]}';
+    var user =
+      "Shop name: " + (f.shopName || "(not given)") + "\n" +
+      "Shop type: " + (f.shopType || "(not given)") + "\n" +
+      "Tone: " + f.tone + "\n" +
+      "Output language: " + LANG_TEXT[f.lang] + "\n" +
+      (f.extra ? "Extra notes from the owner: " + f.extra + "\n" : "") +
+      "Menu items (one per line, may include price or notes):\n- " + f.items.join("\n- ") + "\n\n" +
+      "Tasks:\n" +
+      "1. For every menu item, write a description of 1-2 sentences (about 25-45 Chinese characters, or 20-35 English words). Keep the item name as given.\n" +
+      "2. Write " + f.postCount + " different Instagram captions promoting the shop and these items. " +
+      "Each caption 2-5 short lines, a few emoji are fine, end with a gentle call to visit. " +
+      "Give 5-8 relevant hashtags per caption in the hashtags array.";
+    return {
+      model: $("model").value,
+      store: false,
+      input: [
+        { role: "system", content: system },
+        { role: "user", content: user }
+      ]
+    };
+  }
+
+  // ---- Response parsing ----
+  function extractText(data) {
+    if (data && typeof data.output_text === "string") return data.output_text;
+    var out = (data && data.output) || [];
+    var parts = [];
+    out.forEach(function (item) {
+      if (item && item.type === "message" && Array.isArray(item.content)) {
+        item.content.forEach(function (c) {
+          if (c && c.type === "output_text" && typeof c.text === "string") parts.push(c.text);
+        });
+      }
+    });
+    return parts.join("\n");
+  }
+
+  function parseCopy(text) {
+    var t = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+    var start = t.indexOf("{"), end = t.lastIndexOf("}");
+    if (start === -1 || end <= start) throw new Error("no JSON");
+    var obj = JSON.parse(t.slice(start, end + 1));
+    return {
+      menu: Array.isArray(obj.menu) ? obj.menu : [],
+      posts: Array.isArray(obj.posts) ? obj.posts : []
+    };
+  }
+
+  // ---- Rendering (textContent only, never innerHTML with model output) ----
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function copyBtn(getText) {
+    var b = el("button", "ghost small", "複製");
+    b.type = "button";
+    b.addEventListener("click", function () {
+      var txt = getText();
+      var done = function () { b.textContent = "已複製"; setTimeout(function () { b.textContent = "複製"; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt); done(); });
+      } else { fallbackCopy(txt); done(); }
+    });
+    return b;
+  }
+  function fallbackCopy(txt) {
+    var ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  function render(copy, req, isSample) {
+    var menuOut = $("menuOut"), postsOut = $("postsOut");
+    menuOut.textContent = ""; postsOut.textContent = "";
+    $("sampleNote").classList.toggle("hidden", !isSample);
+
+    if (copy.menu.length) {
+      menuOut.appendChild(el("h3", null, "菜單介紹"));
+      copy.menu.forEach(function (m) {
+        var box = el("div", "out-item");
+        var h = el("h3");
+        var name = String(m.name || "");
+        var desc = String(m.description || "");
+        h.appendChild(el("span", null, name));
+        h.appendChild(copyBtn(function () { return name + "\n" + desc; }));
+        box.appendChild(h);
+        box.appendChild(el("p", null, desc));
+        menuOut.appendChild(box);
+      });
+    }
+    if (copy.posts.length) {
+      postsOut.appendChild(el("h3", null, "Instagram 貼文"));
+      copy.posts.forEach(function (p, i) {
+        var box = el("div", "out-item");
+        var caption = String(p.caption || "");
+        var tags = Array.isArray(p.hashtags) ? p.hashtags.map(String).join(" ") : String(p.hashtags || "");
+        var h = el("h3");
+        h.appendChild(el("span", null, "貼文 " + (i + 1)));
+        h.appendChild(copyBtn(function () { return caption + (tags ? "\n\n" + tags : ""); }));
+        box.appendChild(h);
+        box.appendChild(el("p", null, caption));
+        if (tags) box.appendChild(el("p", "tags", tags));
+        postsOut.appendChild(box);
+      });
+    }
+    $("reqView").textContent = JSON.stringify(req, null, 2);
+    $("results").classList.remove("hidden");
+    $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function setStatus(msg, kind) {
+    var s = $("status");
+    s.textContent = msg;
+    s.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function errorMessage(status, bodyText) {
+    var detail = "";
+    try {
+      var j = JSON.parse(bodyText);
+      detail = (j.error && (j.error.message || j.error)) || j.message || "";
+      if (typeof detail !== "string") detail = JSON.stringify(detail);
+    } catch (e) { detail = String(bodyText || "").slice(0, 200); }
+    var hint = {
+      400: "請求格式有問題，或選的模型目前不能用，可以換一個模型再試。",
+      401: "金鑰不對或已失效，請到 xAI Console 檢查。",
+      403: "這把金鑰沒有權限，或帳號額度不足。",
+      404: "找不到這個模型，請換一個模型再試。",
+      429: "請求太頻繁或額度用完了，請稍後再試或到 xAI Console 加值。"
+    }[status] || "xAI 回傳錯誤。";
+    return "錯誤 " + status + "：" + hint + (detail ? "（" + detail + "）" : "");
+  }
+
+  // ---- Generate ----
+  $("generate").addEventListener("click", function () {
+    var key = $("apiKey").value.trim();
+    var f = readForm();
+    if (!key) { setStatus("請先貼上你的 xAI API 金鑰。", "err"); $("apiKey").focus(); return; }
+    if (!f.items.length) { setStatus("請至少輸入一個品項。", "err"); $("items").focus(); return; }
+    syncKeyStorage();
+
+    var req = buildRequest(f);
+    var btn = $("generate");
+    btn.disabled = true;
+    setStatus("Grok 正在寫文案…");
+
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 120000) : null;
+
+    fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify(req),
+      signal: controller ? controller.signal : undefined,
+      referrerPolicy: "no-referrer",
+      credentials: "omit"
+    }).then(function (res) {
+      return res.text().then(function (txt) { return { res: res, txt: txt }; });
+    }).then(function (r) {
+      if (!r.res.ok) { setStatus(errorMessage(r.res.status, r.txt), "err"); return; }
+      var data = JSON.parse(r.txt);
+      var text = extractText(data);
+      var copy;
+      try { copy = parseCopy(text); }
+      catch (e) {
+        copy = { menu: [], posts: [{ caption: text || "(Grok 沒有回傳內容)", hashtags: [] }] };
+      }
+      render(copy, req, false);
+      setStatus("完成！記得自己看過再發布。", "ok");
+    }).catch(function (err) {
+      if (err && err.name === "AbortError") {
+        setStatus("等太久了（超過 2 分鐘），請再試一次或換較快的模型。", "err");
+      } else {
+        setStatus("連不到 api.x.ai。可能是網路問題，或瀏覽器擋下了跨網域請求（CORS）。", "err");
+      }
+    }).then(function () {
+      if (timer) clearTimeout(timer);
+      btn.disabled = false;
+    });
+  });
+
+  // ---- Sample (hand-written, no API call) ----
+  var SAMPLE = {
+    menu: [
+      { name: "燕麥拿鐵 120 元", description: "濃縮咖啡遇上綿密燕麥奶，順口不膩，早晨的第一杯就交給它。" },
+      { name: "檸檬磅蛋糕 80 元，每天現烤", description: "每天早上現烤，酸甜檸檬糖霜配上紮實蛋糕體，配咖啡剛剛好。" },
+      { name: "季節水果鬆餅", description: "外酥內軟的鬆餅，鋪滿當季新鮮水果，每一口都是這個季節的味道。" }
+    ],
+    posts: [
+      { caption: "早安 ☀️\n今天的磅蛋糕剛出爐，整間店都是檸檬香 🍋\n配一杯燕麥拿鐵，慢慢開始這一天。\n巷口見！", hashtags: ["#巷口晨光咖啡", "#燕麥拿鐵", "#檸檬磅蛋糕", "#社區咖啡廳", "#早午餐", "#台北咖啡"] },
+      { caption: "這個季節的水果鬆餅上架了 🍓\n鬆餅外酥內軟，水果每天挑過才上桌。\n週末來坐坐，給自己一點甜。", hashtags: ["#季節限定", "#水果鬆餅", "#巷口晨光咖啡", "#週末去哪", "#甜點", "#咖啡廳日常"] }
+    ]
+  };
+  $("sample").addEventListener("click", function () {
+    if (!$("items").value.trim()) {
+      $("shopName").value = "巷口晨光咖啡";
+      $("shopType").value = "社區咖啡廳";
+      $("items").value = "燕麥拿鐵 120 元\n檸檬磅蛋糕 80 元，每天現烤\n季節水果鬆餅";
+    }
+    render(SAMPLE, buildRequest(readForm()), true);
+    setStatus("");
+  });
+})();
+</script>
+</body>
+</html>
